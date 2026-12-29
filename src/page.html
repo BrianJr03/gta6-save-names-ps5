@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTA VI Save Names</title>
+<style>
+:root { color-scheme: dark; --ground: #1c1226; --panel: #2a1b38; --line: #49325c; --text: #f8f0f7; --soft: #c3adcb; --accent: #ff8fc4; --on-accent: #33071e; --warn: #ffd18a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 28px 16px 48px; }
+h1 { font-size: 1.6rem; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1rem; margin: 32px 0 8px; }
+p { margin: 0; }
+.soft { color: var(--soft); font-size: .9rem; }
+.notice { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--warn); border-radius: 10px; color: var(--warn); }
+.notice:empty { display: none; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border-radius: 14px; }
+li { padding: 16px; }
+li + li { border-top: 1px solid var(--line); }
+.top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.shown { font-weight: 650; overflow-wrap: anywhere; }
+.slot { white-space: nowrap; }
+form { display: flex; gap: 8px; margin-top: 12px; }
+input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+input::placeholder { color: #9c86a6; opacity: 1; }
+button { font: inherit; font-weight: 600; min-height: 46px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.more:empty, .said:empty { display: none; }
+.more button { padding: 8px 14px; line-height: 1.3; text-align: left; min-height: 40px; font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; }
+.said { margin-top: 10px; font-size: .92rem; color: var(--accent); }
+.said.bad { color: var(--warn); }
+footer { margin-top: 32px; display: grid; gap: 14px; justify-items: start; }
+</style>
+</head>
+<body>
+<main>
+<h1>GTA VI Save Names</h1>
+<p class="soft">Give your manual saves names you'll recognize in the Load menu.</p>
+<p class="notice" id="notice" role="status"></p>
+<div id="groups"></div>
+<footer>
+<p class="soft">This changes only the PS5's list of saves, never the saves themselves. When you save over a slot in the game, its mission name comes back, and you can restore yours here.</p>
+<button id="stop" type="button">Stop Save Names on the PS5</button>
+</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id), rows = new Map();
+let max = 40, blocked = "", stopped = false, busy = false;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+async function post(path, fields) {
+  const r = await fetch(path, { method: "POST", headers: { "X-Save-Names": "1" }, body: new URLSearchParams(fields) });
+  if (!r.ok) throw new Error();
+  return r.json();
+}
+
+function when(date) {
+  const d = new Date(date);
+  return isNaN(d) ? "" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+function makeRow(group, slot) {
+  const li = el("li"), top = el("div", "top"), shown = el("span", "shown"), number = el("span", "slot soft", "Slot " + slot);
+  const date = el("p", "soft"), form = el("form"), input = el("input"), save = el("button", "main", "Rename"), more = el("div", "more"), said = el("p", "said");
+  input.maxLength = max; input.placeholder = "New name"; input.setAttribute("aria-label", "New name for slot " + slot);
+  input.autocomplete = "off"; said.setAttribute("role", "status");
+  top.append(shown, number); form.append(input, save); li.append(top, date, form, more, said);
+  const row = { li, shown, date, input, save, more, said, buttons: [save] };
+  row.run = async (path, extra, done) => {
+    if (busy) return;
+    busy = true; setButtons(); said.className = "said"; said.textContent = "Working…";
+    try {
+      const r = await post(path, { uid: group.uid, title: group.title, slot, ...extra });
+      said.textContent = r.error || done; said.classList.toggle("bad", !!r.error);
+      if (!r.error) input.value = "";
+    } catch { said.textContent = "The PS5 didn't answer. Reload this page and check the name."; said.classList.add("bad"); }
+    busy = false; await load();
+  };
+  form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) row.run("/api/rename", { name: input.value }, "Renamed. You'll see it in the Load menu."); else input.focus(); };
+  return row;
+}
+
+function setButtons() { for (const row of rows.values()) for (const b of row.buttons) b.disabled = busy || !!blocked || stopped; }
+
+function show(data) {
+  max = data.max; blocked = data.blocked;
+  $("notice").textContent = data.blocked ? data.blocked + " This page notices by itself when it's closed." : data.error ||
+    (data.groups.length ? "" : "There are no manual GTA VI saves on this PS5 yet. Save in the game first.");
+  const seen = new Set();
+  for (const group of data.groups) {
+    const key = group.uid + group.title;
+    let list = document.querySelector(`ul[data-key="${key}"]`);
+    if (!list) {
+      const head = el("h2", "", group.player), section = el("section");
+      head.append(" ", el("span", "soft", group.region + " copy"));
+      list = el("ul"); list.dataset.key = key; section.append(head, list); $("groups").append(section);
+    }
+    for (const s of group.saves) {
+      const id = key + "/" + s.slot; seen.add(id);
+      let row = rows.get(id);
+      if (!row) { row = makeRow(group, s.slot); rows.set(id, row); }
+      if (row.li.parentNode !== list) list.append(row.li);
+      row.shown.textContent = s.name + (s.percent >= 0 ? ` (${s.percent}%)` : "");
+      row.date.textContent = when(s.date);
+      const state = s.lost + "\n" + s.game;
+      if (row.state !== state) {
+        row.state = state; row.more.replaceChildren(); row.buttons = [row.save];
+        if (s.lost) { const b = el("button", "", `Restore “${s.lost}”`); b.type = "button"; b.onclick = () => row.run("/api/rename", { name: s.lost }, "Your name is back."); row.more.append(b); row.buttons.push(b); }
+        if (s.game) { const b = el("button", "", `Use the game's name, “${s.game}”`); b.type = "button"; b.onclick = () => row.run("/api/reset", {}, "The game's name is back."); row.more.append(b); row.buttons.push(b); }
+      }
+    }
+  }
+  for (const [id, row] of rows) if (!seen.has(id) && !data.error) { const list = row.li.parentNode; row.li.remove(); rows.delete(id); if (list && !list.children.length) list.parentNode.remove(); }
+  setButtons();
+}
+
+async function load() {
+  if (busy || stopped) return;
+  try { const r = await fetch("/api/saves"); if (!r.ok) throw new Error(); const data = await r.json(); if (!busy && !stopped) show(data); }
+  catch { if (!stopped) $("notice").textContent = "The PS5 doesn't answer. Is it on, and is Save Names still running?"; }
+}
+
+$("stop").onclick = async () => {
+  try { await post("/api/stop", {}); } catch { return; }
+  stopped = true; setButtons(); $("stop").disabled = true;
+  $("notice").textContent = "Save Names has stopped. Your names stay. Load it again from Payload Manager to change more.";
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load(); setInterval(() => { if (!document.hidden) load(); }, 5000);
+</script>
+</body>
+</html>

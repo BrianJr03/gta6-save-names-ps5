@@ -1,0 +1,3 @@
+build/
+*.elf
+test/page.png
