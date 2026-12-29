@@ -16,12 +16,12 @@ If you try something from the second row, please open an issue and say how it we
 
 ## Install
 
-1. Download `gta6-save-names.elf` from the [latest release](https://github.com/BrianJr03/gta6-save-names-ps5/releases/latest).
+1. Download [gta6-save-names.elf](https://raw.githubusercontent.com/BrianJr03/gta6-save-names-ps5/main/download/gta6-save-names.elf) (version 1.0.0).
 2. Upload it to [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) and load it. A notification shows an address like
    `http://192.168.1.50:8097`.
 
 Or add this source in Payload Manager (Settings > Manage Sources) and install it from there:
-`https://github.com/BrianJr03/gta6-save-names-ps5/releases/latest/download/payloads.json`
+`https://raw.githubusercontent.com/BrianJr03/gta6-save-names-ps5/main/download/payloads.json`
 
 ## Rename a save
 

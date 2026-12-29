@@ -1,0 +1,17 @@
+{
+  "name": "GTA VI Save Names",
+  "payloads": [
+    {
+      "id": "gta6-save-names",
+      "name": "GTA VI Save Names",
+      "filename": "gta6-save-names.elf",
+      "url": "https://raw.githubusercontent.com/BrianJr03/gta6-save-names-ps5/main/download/gta6-save-names.elf",
+      "version": "v1.0.0",
+      "last_update": "2026-12-28",
+      "checksum": "3de1e37d63aec8c7c9042fe6daf185bd02af4ba3df9cf9103f1fd3367ac399f3",
+      "category": "Games",
+      "description": "Rename your GTA VI saves from a web page on your phone. Close the game first.",
+      "source": "https://github.com/BrianJr03/gta6-save-names-ps5"
+    }
+  ]
+}

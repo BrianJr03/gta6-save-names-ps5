@@ -1,3 +1,3 @@
 build/
-*.elf
+/gta6-save-names.elf
 test/page.png
